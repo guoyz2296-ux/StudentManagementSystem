@@ -1,0 +1,8 @@
+POST http://localhost:8080/add
+Content-Type: application/json
+
+{
+  "name": "郭宇泽",
+  "age" : 18,
+  "phone": "123456"
+}

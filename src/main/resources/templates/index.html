@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>学生管理系统</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: url('/images/image/IMG_20250710_184133.jpg') no-repeat center center fixed; /* 沿用你之前的背景图 */
+            background-size: cover;
+            height: 100vh;
+        }
+
+        /* 给主容器加一个半透明的毛玻璃效果，不然白底太突兀 */
+        .container-box {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .table {
+            width : 50%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .welcome-tag {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .form-control {
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .modal { display: none; }
+        .btn {
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        th, td {
+            border: 1px;
+            solid #ccc;
+            padding : 8px;
+            text-align: left;
+        }
+        th {
+            background-color : aliceblue;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="container-box">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold text-primary m-0">🎓 学生信息管理系统</h2>
+            <div class="welcome-tag">
+                <span>欢迎您</span>
+                <a th:href="@{/logout}" class="text-danger ms-2" style="text-decoration: none;">[安全退出]</a>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row mb-4 justify-content-end">
+            <div class="col-md-6">
+                <form action="/view" method="get" class="input-group shadow-sm">
+                    <input type="text" name="kw" class="form-control" placeholder="搜索姓名或手机号..." th:value="${kw}">
+                    <button class="btn btn-primary" type="submit">搜索</button>
+                    <a href="/view" class="btn btn-outline-secondary">重置</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive shadow-sm rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-primary">
+                <tr>
+                    <th width="10%">ID</th>
+                    <th width="20%">姓名</th>
+                    <th width="15%">年龄</th>
+                    <th width="30%">手机号</th>
+                    <th width="25%" class="text-center">操作</th>
+                </tr>
+                </thead>
+                <tbody class="bg-white">
+                <tr th:each="s : ${students}" th:id="'row-' + ${s.id}">
+                    <td th:text="${s.id}"></td>
+                    <td class="td-name fw-bold" th:text="${s.name}"></td>
+                    <td class="td-age" th:text="${s.age}"></td>
+                    <td class="td-phone" th:text="${s.phone}"></td>
+                    <td class="text-center">
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-warning"
+                                    th:data-id="${s.id}"
+                                    th:data-name="${s.name}"
+                                    th:data-age="${s.age}"
+                                    th:data-phone="${s.phone}"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editModal"
+                                    onclick="prepareEdit(this)">
+                                修改
+                            </button>
+                            <a href="javascript:void(0);"
+                               th:onclick="|deleteAjax(${s.id}, this)|"
+                               class="btn btn-sm btn-outline-danger">删除</a>
+                            <script>
+                                function deleteAjax(id,btn) {
+                                    if (!confirm('确定删除？')) return;
+                                    fetch ('/delete?id=' + id)
+                                        .then(response => response.text())
+                                        .then(data => {
+                                            if (data === 'success') {
+                                                let row = btn.parentNode.parentNode.parentNode;
+                                                row.parentNode.removeChild(row);
+
+
+                                            }
+                                        })
+                                        .catch(error => console.error('出错了', error))
+                                }
+                            </script>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card mt-5 border-0 shadow-sm bg-light">
+            <div class="card-body">
+                <h5 class="card-title mb-3"><i class="bi bi-plus-circle"></i>添加学生</h5>
+                <form id="addForm" class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" name="name" class="form-control" placeholder="学生姓名(不少于2个字）" required>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" name="age" class="form-control" placeholder="年龄" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="phone" class="form-control" placeholder="手机号（必须为11位）" required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-success w-100" onclick="submitAddAjax()">确认入库</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title fw-bold">📝 编辑学生信息</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="id" id="edit-id">
+                    <div class="mb-3 text-start">
+                        <label class="form-label fw-bold">姓名</label>
+                        <input type="text" name="name" id="edit-name" class="form-control" required>
+                    </div>
+                    <div class="mb-3 text-start">
+                        <label class="form-label fw-bold">年龄</label>
+                        <input type="number" name="age" id="edit-age" class="form-control" required>
+                    </div>
+                    <div class="mb-3 text-start">
+                        <label class="form-label fw-bold">手机号</label>
+                        <input type="text" name="phone" id="edit-phone" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEditAjax()">保存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    function prepareEdit(btn) {
+        // 1. 通过按钮找到它所在的这一行 tr
+        const row = btn.closest('tr');
+        const id = btn.getAttribute('data-id'); // ID 还是得留着
+
+        // 2. 直接从被你 Ajax 更新过的 td 里抓取最新文字
+        const name = row.querySelector('.td-name').innerText;
+        const age = row.querySelector('.td-age').innerText;
+        const phone = row.querySelector('.td-phone').innerText;
+
+        // 填入弹窗表单
+        document.getElementById('edit-id').value = id;
+        document.getElementById('edit-name').value = name;
+        document.getElementById('edit-age').value = age;
+        document.getElementById('edit-phone').value = phone;
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function submitEditAjax() {
+        // 1. 先拿到 ID
+        const id = document.getElementById('edit-id').value;
+
+        // 2. 准备数据
+        const form = document.getElementById('editForm');
+        const formData = new FormData(form);
+
+        // 3. 发起请求
+        fetch('/updateStudent', {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => response.text())
+            .then(data => {
+                if (data === 'success') {
+
+                    const row = document.getElementById('row-' + id);
+
+                    // 调试用：如果控制台印出 null，说明 HTML 里的 ID 没写对
+                    console.log("找到目标行了吗？", row);
+
+                    if (row) {
+                        // 4. 原地变脸
+                        row.querySelector('.td-name').innerText = document.getElementById('edit-name').value;
+                        row.querySelector('.td-age').innerText = document.getElementById('edit-age').value;
+                        row.querySelector('.td-phone').innerText = document.getElementById('edit-phone').value;
+
+                        // 5. 优雅关窗
+                        const modalElement = document.getElementById('editModal');
+                        const modalInstance = bootstrap.Modal.getInstance(modalElement);
+                        if (modalInstance) modalInstance.hide();
+
+
+                    } else {
+                        console.error("报错：没找到 ID 为 row-" + id + " 的行！");
+                    }
+                }
+                else {
+                    alert("修改失败！" + data)
+                }
+            })
+            .catch(error => console.error('网络或服务器故障:', error));
+    }
+</script>
+
+<script>
+    function submitAddAjax() {
+        const form = document.getElementById('addForm');
+        const formData = new FormData(form);
+
+        fetch('/addFromWeb', {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => response.text())
+            .then(data => {
+                if (data === 'success') {
+                    // 1. 刷新页面（最简单稳妥）
+                    window.location.reload();
+                    // 2. 或者你可以手动向 <tbody> append 一行 HTML，那样更炫技
+                } else {
+                    alert("⚠️ 添加失败：" + data);
+                }
+            });
+    }
+</script>
+
+
+<script>
+    function universalSubmit(formId, url, isRefresh) {
+        const form = document.getElementById(formId);
+        const formData = new FormData(form);
+
+        fetch(url, {
+            method: 'POST',
+            body : formData
+        })
+            .then(response => response.text())
+            .then(data => {
+                if (data === 'success') {
+                    if (isRefresh) {
+                        window.location.reload();
+                    } else {
+                        syncTableRow(formData.get('id')); // 抽取出来的同步逻辑
+                        bootstrap.Modal.getInstance(document.querySelector('.modal.show')).hide();
+                        alert("操作成功！");
+                    }
+                } else {
+                    alert("操作失败" + data)
+                }
+            });
+    }
+
+    function syncTableRow(id)
+    {
+        const row = document.getElementById('row-' + id);
+        if (row) {
+            row.querySelector('.td-name').innerText = document.getElementById('edit-name').value;
+            row.querySelector('.td-age').innerText = document.getElementById('edit-age').value;
+            row.querySelector('.td-phone').innerText = document.getElementById('edit-phone').value;
+        }
+    }
+</script>
+</body>
+<footer>
+    <p>&copy; 2026开发版. Leo保留所有权利。</p>
+
+</footer>
+</html>
